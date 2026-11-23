@@ -40,7 +40,7 @@
         <p>Café artesanal que vuelve al origen: una taza, una historia y un lugar para quedarse.</p>
         <a class="boton" href="#menu">Ver el menú</a>
       </div>
-      <img src="../img/Latte.png" alt="Latte con arte de corazón en espuma">
+      <img src="img/Latte.png" alt="Latte con arte de corazón en espuma">
     </div>
   </section>
 
@@ -68,6 +68,25 @@
           <button id="btn-reintentar" class="btn-reintentar" type="button">Reintentar</button>
         </div>
         <div id="menu-tarjetas" class="tarjetas"></div>
+
+        <!-- CAMBIO: formulario para agregar una bebida. Se envía con fetch (POST)
+             a la API en PHP, por eso no lleva action ni method. -->
+        <form id="form-bebida" class="form-bebida" novalidate>
+          <h3>Agregar una bebida</h3>
+          <label for="nueva-nombre">Nombre</label>
+          <input type="text" id="nueva-nombre" name="nombre" required minlength="3">
+
+          <label for="nueva-descripcion">Descripción</label>
+          <input type="text" id="nueva-descripcion" name="descripcion" required minlength="5">
+
+          <label for="nueva-precio">Precio (MXN)</label>
+          <input type="number" id="nueva-precio" name="precio" min="1" step="any" required>
+
+          <!-- Aquí se muestran los errores de validación que devuelve el servidor (422) -->
+          <p id="mensaje-form" class="mensaje-form" role="alert" hidden></p>
+
+          <button type="submit" class="btn-reintentar">Guardar bebida</button>
+        </form>
       </section>
 
       <section id="favoritos">
