@@ -1,0 +1,31 @@
+CAFÉ RAÍZ - SISTEMA PHP + MYSQL PARA XAMPP
+
+INSTALACIÓN
+1. Descomprime cafe_raiz_sistema dentro de C:\xampp\htdocs\
+2. Abre XAMPP e inicia Apache y MySQL.
+3. Entra a http://localhost/phpmyadmin
+4. Importa el archivo database.sql.
+5. Revisa config/database.php. En XAMPP suele ser usuario root y contraseña vacía.
+6. Abre http://localhost/cafe_raiz/crear_admin.php y crea el administrador.
+7. Después de crear el administrador, elimina crear_admin.php.
+8. Abre http://localhost/cafe_raiz/
+
+FUNCIONES
+- Página pública Café Raíz con menú dinámico conectado a MySQL.
+- Productos iniciales: capuchino, latte, té, espresso, americano, flat white, brownie y pan de plátano.
+- Búsqueda y filtros por bebidas, alimentos y postres.
+- Carrito y favoritos locales en el navegador.
+- Registro de clientes con usuario, correo, contraseña, teléfono y ciudad.
+- Inicio y cierre de sesión.
+- Panel privado de administrador.
+- Crear, editar, ocultar, publicar y eliminar productos del menú.
+- Contraseñas protegidas con password_hash/password_verify.
+- Consultas preparadas PDO, sesiones y protección CSRF en formularios.
+
+NOTAS
+- Los clientes nunca pueden asignarse el rol admin desde el registro.
+- La página pública solo muestra productos disponibles.
+- El carrito es demostrativo y local; no procesa pagos ni almacena tarjetas.
+- Las imágenes pueden añadirse pegando una URL en el panel administrativo.
+- Ajusta dirección, horario y contacto en index.php.
+- Para publicar en internet se requiere HTTPS y configuración de producción.

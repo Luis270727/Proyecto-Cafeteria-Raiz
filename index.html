@@ -1,0 +1,336 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Café Raíz</title>
+  <meta name="description" content="Café Raíz: café artesanal, repostería casera y encuentros culturales.">
+
+  <link rel="icon" href="assets/icons/logouabcs.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Work+Sans:wght@400;500&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/Styles.css">
+</head>
+
+<body>
+
+  <!-- ENCABEZADO -->
+  <header class="topbar">
+    <div class="topbar-inner">
+
+      <a class="marca" href="#inicio">Café Raíz</a>
+
+      <nav id="menu-principal" aria-label="Principal">
+        <ul>
+          <li><a href="#menu">Menú</a></li>
+          <li><a href="#especialidades">Especialidades</a></li>
+          <li><a href="#contacto">Contacto</a></li>
+        </ul>
+      </nav>
+
+      <div class="acciones">
+
+        <!-- BOTÓN INICIAR / CERRAR SESIÓN -->
+        <button id="btn-sesion" type="button" class="boton"
+                style="padding: 9px 16px; font: inherit; font-size: 13px; border: 0; cursor: pointer; white-space: nowrap;">
+          Iniciar sesión
+        </button>
+
+        <!-- BOTÓN CARRITO -->
+        <a href="#carrito" class="icono-btn carrito-btn" aria-label="Ir al carrito">
+          🛒<span id="carrito-contador" class="carrito-contador">0</span>
+        </a>
+
+        <!-- BOTÓN CAMBIAR TEMA -->
+        <button id="btn-tema" class="icono-btn" type="button"
+                aria-label="Cambiar a modo oscuro">
+          🌙
+        </button>
+
+        <!-- BOTÓN MENÚ -->
+        <button id="btn-menu" class="icono-btn hamburguesa" type="button"
+                aria-label="Abrir menú"
+                aria-expanded="false"
+                aria-controls="menu-principal">
+          ☰
+        </button>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- PORTADA PRINCIPAL -->
+  <section class="portada" id="inicio">
+    <div class="portada-inner">
+
+      <div>
+        <h1>Café Raíz</h1>
+
+        <p>
+          Café artesanal que vuelve al origen: una taza,
+          una historia y un lugar para quedarse.
+        </p>
+
+        <a class="boton" href="#menu">Ver el menú</a>
+      </div>
+
+      <img src="img/Latte.png" alt="Latte con arte de corazón en espuma">
+
+    </div>
+  </section>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <div class="contenedor">
+
+    <!-- MENÚ LATERAL -->
+    <aside class="lateral">
+      <nav aria-label="Más sobre nosotros">
+
+        <h2>Conócenos</h2>
+
+        <ul>
+          <li><a href="#carrito">Mi carrito</a></li>
+          <li><a href="#favoritos">Favoritos</a></li>
+          <li><a href="#historia">Historia</a></li>
+          <li><a href="#eventos">Eventos</a></li>
+          <li><a href="#reservaciones">Reservaciones</a></li>
+        </ul>
+
+      </nav>
+    </aside>
+
+    <!-- CONTENIDO -->
+    <main>
+
+      <!-- SECCIÓN MENÚ -->
+      <section id="menu">
+
+        <h2>Menú</h2>
+
+        <input type="search" id="buscador" class="buscador"
+               placeholder="Buscar bebida…"
+               aria-label="Buscar bebida">
+
+        <p id="sin-resultados" class="sin-resultados" hidden>
+          No encontramos esa bebida.
+        </p>
+
+        <p id="estado-carga" class="estado" role="status" hidden>
+          Cargando el menú…
+        </p>
+
+        <div id="estado-error" class="estado-error" role="alert" hidden>
+          <p id="texto-error"></p>
+          <button id="btn-reintentar" class="btn-reintentar" type="button">
+            Reintentar
+          </button>
+        </div>
+
+        <div id="menu-tarjetas" class="tarjetas"></div>
+
+        <!-- FORMULARIO PARA AGREGAR BEBIDAS -->
+        <form id="form-bebida" class="form-bebida" novalidate hidden>
+          <h3>Agregar una bebida</h3>
+
+          <label for="nueva-nombre">Nombre</label>
+          <input type="text" id="nueva-nombre"
+                 name="nombre" required minlength="3">
+
+          <label for="nueva-descripcion">Descripción</label>
+          <input type="text" id="nueva-descripcion"
+                 name="descripcion" required minlength="5">
+
+          <label for="nueva-precio">Precio (MXN)</label>
+          <input type="number" id="nueva-precio"
+                 name="precio" min="1" step="any" required>
+
+          <p id="mensaje-form" class="mensaje-form"
+             role="alert" hidden></p>
+
+          <button type="submit" class="btn-reintentar">
+            Guardar bebida
+          </button>
+        </form>
+
+      </section>
+
+      <!-- SECCIÓN CARRITO -->
+      <section id="carrito">
+
+        <h2>Mi carrito</h2>
+
+        <p id="carrito-vacio" class="sin-resultados">
+          Tu carrito está vacío. Toca "Agregar" en una bebida del menú.
+        </p>
+
+        <ul id="carrito-lista" class="carrito-lista"></ul>
+
+        <p class="carrito-total">
+          Total a pagar: <strong id="carrito-total">$0.00 MXN</strong>
+        </p>
+
+        <form id="form-pago" class="form-bebida form-pago" novalidate>
+
+          <fieldset>
+            <legend>Método de pago</legend>
+
+            <label class="opcion-pago">
+              <input type="radio" name="metodo" value="efectivo" checked> Efectivo
+            </label>
+            <label class="opcion-pago">
+              <input type="radio" name="metodo" value="tarjeta"> Tarjeta
+            </label>
+          </fieldset>
+
+          <!-- Campos de EFECTIVO -->
+          <div id="pago-efectivo">
+            <label for="monto-efectivo">¿Con cuánto pagas? (MXN)</label>
+            <input type="number" id="monto-efectivo" min="0" step="any">
+            <p id="cambio" class="cambio" hidden></p>
+          </div>
+
+          <!-- Campos de TARJETA -->
+          <div id="pago-tarjeta" hidden>
+            <label for="tarjeta-nombre">Nombre en la tarjeta</label>
+            <input type="text" id="tarjeta-nombre" autocomplete="cc-name">
+
+            <label for="tarjeta-numero">Número de tarjeta</label>
+            <input type="text" id="tarjeta-numero" inputmode="numeric"
+                   maxlength="19" placeholder="1234 5678 9012 3456"
+                   autocomplete="cc-number">
+
+            <label for="tarjeta-vence">Vencimiento (MM/AA)</label>
+            <input type="text" id="tarjeta-vence" maxlength="5"
+                   placeholder="08/28" autocomplete="cc-exp">
+
+            <label for="tarjeta-cvv">CVV</label>
+            <input type="password" id="tarjeta-cvv" inputmode="numeric"
+                   maxlength="4" autocomplete="cc-csc">
+          </div>
+
+          <p id="mensaje-pago" class="mensaje-form" role="alert" hidden></p>
+
+          <div class="carrito-botones">
+            <button type="submit" class="btn-reintentar">Pagar</button>
+            <button type="button" id="btn-vaciar" class="btn-reintentar btn-secundario">
+              Vaciar carrito
+            </button>
+          </div>
+
+        </form>
+      </section>
+
+      <!-- SECCIÓN FAVORITOS -->
+      <section id="favoritos">
+
+        <h2>Mis favoritos</h2>
+
+        <p id="sin-favoritos" class="sin-resultados">
+          Aún no tienes favoritos. Toca el ♡ en una bebida del menú.
+        </p>
+
+        <ul id="lista-favoritos" class="favoritos-lista"></ul>
+
+      </section>
+
+      <!-- SECCIÓN ESPECIALIDADES -->
+      <section id="especialidades">
+
+        <h2>Especialidades</h2>
+
+        <div class="especialidades">
+
+          <article>
+            <h3>Latte de vainilla artesanal</h3>
+            <p>Preparado con vainilla natural, sin jarabes industriales.</p>
+          </article>
+
+          <article>
+            <h3>Cold brew con notas cítricas</h3>
+            <p>Extracción en frío por horas, fresco y ligero.</p>
+          </article>
+
+          <article>
+            <h3>Repostería casera</h3>
+            <p>Pan de plátano y brownies, hechos cada mañana.</p>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- SECCIÓN HISTORIA -->
+      <section id="historia" class="historia">
+
+        <h2>Historia de nuestro café</h2>
+
+        <article>
+
+          <h3>Introducción</h3>
+
+          <p>
+            En el corazón de la ciudad, entre calles empedradas y murales llenos de color,
+            nació <strong>Café Raíz</strong>.
+            Sus fundadores soñaban con crear un espacio donde cada taza contara una historia.
+            El nombre “Raíz” surgió de la idea de volver al origen:
+            rescatar la esencia del café artesanal y conectar a las personas con sus raíces.
+          </p>
+
+          <p>
+            Desde el primer día, la cafetería se convirtió en un refugio para estudiantes,
+            profesionales y familias.
+            El local, decorado con madera rústica y detalles modernos,
+            transmite equilibrio entre tradición y contemporaneidad.
+          </p>
+
+          <p id="eventos">
+            Con el tiempo, Café Raíz se transformó en un punto de encuentro cultural con
+            <strong>lecturas de poesía</strong>,
+            <strong>conciertos acústicos</strong> y
+            <strong>talleres de barismo</strong>.
+          </p>
+
+        </article>
+      </section>
+
+      <!-- SECCIÓN RESERVACIONES -->
+      <section id="reservaciones">
+
+        <h2>Reservaciones</h2>
+
+        <p>
+          Escríbenos para apartar una mesa o preguntar por nuestros eventos.
+        </p>
+
+      </section>
+
+      <!-- SECCIÓN CONTACTO -->
+      <section id="contacto">
+
+        <h2>Contacto</h2>
+
+        <p>
+          Dirección: <em>agrega aquí tu dirección</em><br>
+          Horario: <em>agrega aquí tu horario</em><br>
+          Teléfono o correo: <em>agrega aquí tu contacto</em>
+        </p>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- PIE DE PÁGINA -->
+  <footer>
+    <p style="margin:0 auto">© 2026 Café Raíz</p>
+  </footer>
+
+  <!-- ARCHIVOS JAVASCRIPT -->
+  <script src="node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
+  <script src="javascript/javascript.js"></script>
+
+</body>
+</html>

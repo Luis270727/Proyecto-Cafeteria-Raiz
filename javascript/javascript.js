@@ -1,5 +1,6 @@
 const CLAVE_TEMA = "cafeRaiz_tema";
 const CLAVE_FAVORITOS = "cafeRaiz_favoritos";
+const CLAVE_CARRITO = "cafeRaiz_carrito";   // CAMBIO (NUEVO)
 
 function leerJSON(clave, valorPorDefecto) {
   try {
@@ -70,8 +71,15 @@ const sinResultados = document.getElementById("sin-resultados");
 const listaFavoritos = document.getElementById("lista-favoritos");
 const sinFavoritos = document.getElementById("sin-favoritos");
 
-let bebidas = [];                                  
-let favoritos = leerJSON(CLAVE_FAVORITOS, []);      
+let bebidas = [];
+let favoritos = leerJSON(CLAVE_FAVORITOS, []);
+
+// CAMBIO (NUEVO): quién tiene la sesión abierta. rol puede ser "administrador", "usuario" o null.
+let sesion = { rol: null };
+
+function esAdmin() {
+  return sesion.rol === "administrador";
+}
 
 async function cargarMenu() {
   estadoError.hidden = true;
@@ -101,7 +109,7 @@ async function cargarMenu() {
       "Agregar bebidas no funcionará hasta que la API responda (revisa php -S localhost:8000).";
     estadoError.hidden = false;
   } finally {
-    estadoCarga.hidden = true;   
+    estadoCarga.hidden = true;
   }
 }
 
@@ -130,8 +138,44 @@ function crearTarjeta(bebida) {
   boton.dataset.id = bebida.id;
   actualizarBotonFavorito(boton, favoritos.includes(bebida.id), bebida.nombre);
 
-  pie.append(precio, boton);
+  // CAMBIO (NUEVO): botón para agregar la bebida al carrito
+  const btnAgregar = document.createElement("button");
+  btnAgregar.className = "btn-agregar";
+  btnAgregar.type = "button";
+  btnAgregar.dataset.id = bebida.id;
+  btnAgregar.textContent = "Agregar";
+  btnAgregar.setAttribute("aria-label", "Agregar al carrito: " + bebida.nombre);
+
+  const acciones = document.createElement("div");
+  acciones.className = "tarjeta-acciones";
+  acciones.append(btnAgregar, boton);
+
+  pie.append(precio, acciones);
   tarjeta.append(titulo, descripcion, pie);
+
+  // CAMBIO (NUEVO): si es administrador, la tarjeta muestra Precio y Eliminar
+  if (esAdmin()) {
+    const admin = document.createElement("div");
+    admin.className = "tarjeta-admin";
+
+    const btnPrecio = document.createElement("button");
+    btnPrecio.type = "button";
+    btnPrecio.className = "btn-admin";
+    btnPrecio.dataset.id = bebida.id;
+    btnPrecio.dataset.accion = "precio";
+    btnPrecio.textContent = "Ajustar precio";
+
+    const btnEliminar = document.createElement("button");
+    btnEliminar.type = "button";
+    btnEliminar.className = "btn-admin peligro";
+    btnEliminar.dataset.id = bebida.id;
+    btnEliminar.dataset.accion = "eliminar";
+    btnEliminar.textContent = "Eliminar";
+
+    admin.append(btnPrecio, btnEliminar);
+    tarjeta.appendChild(admin);
+  }
+
   return tarjeta;
 }
 
@@ -205,7 +249,7 @@ contenedorTarjetas.addEventListener("click", async function (evento) {
     favoritos = favoritos.filter(function (f) { return f !== id; });
   } else {
     favoritos.push(id);
-    
+
     Swal.fire({
       toast: true,
       position: "top-end",
@@ -253,7 +297,7 @@ formBebida.addEventListener("submit", async function (evento) {
       mensajeForm.hidden = false;
       return;
     }
-    // Cualquier otro error (500, 405...)
+    // Cualquier otro error (403, 409, 500, 405...)
     if (!respuesta.ok) {
       throw new Error(resultado.error || "Error " + respuesta.status);
     }
@@ -268,11 +312,429 @@ formBebida.addEventListener("submit", async function (evento) {
       showConfirmButton: false, timer: 1800
     });
   } catch (error) {
-    // La API no respondió (servidor apagado, sin red, etc.)
+    // CAMBIO: si es error de red se avisa que no hay conexión; si no, se muestra
+    // el mensaje que mandó el servidor (ej. "Ya existe una bebida con ese nombre.")
     console.error("Error al guardar la bebida:", error);
-    mensajeForm.textContent = "No pudimos guardar la bebida. Inténtalo de nuevo.";
+    mensajeForm.textContent = (error instanceof TypeError)
+      ? "No pudimos conectar con la API. Inténtalo de nuevo."
+      : error.message;
     mensajeForm.hidden = false;
   }
 });
+
+// ---------------------------------------------------------------
+// CAMBIO (NUEVO): CARRITO DE COMPRAS
+// carrito = [{ id, nombre, precio, cantidad }]  (se guarda en localStorage)
+// ---------------------------------------------------------------
+let carrito = leerJSON(CLAVE_CARRITO, []);
+
+const listaCarrito = document.getElementById("carrito-lista");
+const carritoVacio = document.getElementById("carrito-vacio");
+const totalCarrito = document.getElementById("carrito-total");
+const contadorCarrito = document.getElementById("carrito-contador");
+const formPago = document.getElementById("form-pago");
+const mensajePago = document.getElementById("mensaje-pago");
+const pagoEfectivo = document.getElementById("pago-efectivo");
+const pagoTarjeta = document.getElementById("pago-tarjeta");
+const montoEfectivo = document.getElementById("monto-efectivo");
+const textoCambio = document.getElementById("cambio");
+
+function dinero(numero) {
+  return "$" + numero.toFixed(2) + " MXN";
+}
+
+function calcularTotal() {
+  return carrito.reduce(function (suma, item) {
+    return suma + item.precio * item.cantidad;
+  }, 0);
+}
+
+function agregarAlCarrito(bebida) {
+  const existente = carrito.find(function (i) { return i.id === bebida.id; });
+  if (existente) {
+    existente.cantidad++;
+  } else {
+    carrito.push({ id: bebida.id, nombre: bebida.nombre, precio: bebida.precio, cantidad: 1 });
+  }
+  guardarJSON(CLAVE_CARRITO, carrito);
+  mostrarCarrito();
+}
+
+function cambiarCantidad(id, cambio) {
+  const item = carrito.find(function (i) { return i.id === id; });
+  if (!item) return;
+  item.cantidad += cambio;
+  if (item.cantidad <= 0) {
+    carrito = carrito.filter(function (i) { return i.id !== id; });
+  }
+  guardarJSON(CLAVE_CARRITO, carrito);
+  mostrarCarrito();
+}
+
+function crearBotonCantidad(texto, etiqueta, id, cambio) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = texto;
+  b.setAttribute("aria-label", etiqueta);
+  b.dataset.id = id;
+  b.dataset.cambio = cambio;
+  return b;
+}
+
+function mostrarCarrito() {
+  listaCarrito.innerHTML = "";
+
+  carrito.forEach(function (item) {
+    const li = document.createElement("li");
+    li.className = "carrito-item";
+
+    const nombre = document.createElement("span");
+    nombre.className = "nombre";
+    nombre.textContent = item.nombre + " (" + dinero(item.precio) + ")";
+
+    const cantidad = document.createElement("div");
+    cantidad.className = "carrito-cantidad";
+    const num = document.createElement("span");
+    num.textContent = item.cantidad;
+    cantidad.append(
+      crearBotonCantidad("−", "Quitar una " + item.nombre, item.id, -1),
+      num,
+      crearBotonCantidad("+", "Agregar una " + item.nombre, item.id, 1)
+    );
+
+    const subtotal = document.createElement("span");
+    subtotal.className = "carrito-subtotal";
+    subtotal.textContent = dinero(item.precio * item.cantidad);
+
+    li.append(nombre, cantidad, subtotal);
+    listaCarrito.appendChild(li);
+  });
+
+  totalCarrito.textContent = dinero(calcularTotal());
+  carritoVacio.hidden = carrito.length > 0;
+  formPago.hidden = carrito.length === 0;
+
+  const piezas = carrito.reduce(function (s, i) { return s + i.cantidad; }, 0);
+  contadorCarrito.textContent = piezas;
+
+  actualizarCambio();
+}
+
+// Botón "Agregar" de las tarjetas (delegación de eventos)
+contenedorTarjetas.addEventListener("click", function (evento) {
+  const boton = evento.target.closest(".btn-agregar");
+  if (!boton) return;
+
+  const id = Number(boton.dataset.id);
+  const bebida = bebidas.find(function (b) { return b.id === id; });
+  if (!bebida) return;
+
+  agregarAlCarrito(bebida);
+  Swal.fire({
+    toast: true, position: "top-end", icon: "success",
+    title: bebida.nombre + " agregada al carrito",
+    showConfirmButton: false, timer: 1500
+  });
+});
+
+// Botones + / − dentro del carrito
+listaCarrito.addEventListener("click", function (evento) {
+  const boton = evento.target.closest("button[data-cambio]");
+  if (!boton) return;
+  cambiarCantidad(Number(boton.dataset.id), Number(boton.dataset.cambio));
+});
+
+// Vaciar carrito
+document.getElementById("btn-vaciar").addEventListener("click", async function () {
+  if (carrito.length === 0) return;
+  const r = await Swal.fire({
+    title: "¿Vaciar el carrito?",
+    icon: "question",
+    showCancelButton: true,
+    confirmButtonText: "Sí, vaciar",
+    cancelButtonText: "Cancelar",
+    confirmButtonColor: "#704104"
+  });
+  if (!r.isConfirmed) return;
+  carrito = [];
+  guardarJSON(CLAVE_CARRITO, carrito);
+  mostrarCarrito();
+});
+
+// ---------- Método de pago ----------
+function metodoElegido() {
+  return formPago.querySelector('input[name="metodo"]:checked').value;
+}
+
+function actualizarMetodo() {
+  const efectivo = metodoElegido() === "efectivo";
+  pagoEfectivo.hidden = !efectivo;
+  pagoTarjeta.hidden = efectivo;
+  mensajePago.hidden = true;
+}
+
+function actualizarCambio() {
+  const total = calcularTotal();
+  const monto = Number(montoEfectivo.value);
+  if (!montoEfectivo.value || total === 0) {
+    textoCambio.hidden = true;
+    return;
+  }
+  textoCambio.hidden = false;
+  textoCambio.textContent = monto >= total
+    ? "Tu cambio: " + dinero(monto - total)
+    : "Te faltan " + dinero(total - monto);
+}
+
+formPago.querySelectorAll('input[name="metodo"]').forEach(function (r) {
+  r.addEventListener("change", actualizarMetodo);
+});
+montoEfectivo.addEventListener("input", actualizarCambio);
+
+// Da formato al número de tarjeta (grupos de 4) y al vencimiento (MM/AA)
+document.getElementById("tarjeta-numero").addEventListener("input", function (e) {
+  const digitos = e.target.value.replace(/\D/g, "").slice(0, 16);
+  e.target.value = digitos.replace(/(.{4})/g, "$1 ").trim();
+});
+document.getElementById("tarjeta-vence").addEventListener("input", function (e) {
+  let d = e.target.value.replace(/\D/g, "").slice(0, 4);
+  if (d.length > 2) d = d.slice(0, 2) + "/" + d.slice(2);
+  e.target.value = d;
+});
+
+function mostrarErrorPago(texto) {
+  mensajePago.textContent = texto;
+  mensajePago.hidden = false;
+}
+
+// Devuelve un texto de error, o "" si todo está bien
+function validarTarjeta() {
+  const nombre = document.getElementById("tarjeta-nombre").value.trim();
+  const numero = document.getElementById("tarjeta-numero").value.replace(/\s/g, "");
+  const vence = document.getElementById("tarjeta-vence").value;
+  const cvv = document.getElementById("tarjeta-cvv").value;
+
+  if (nombre.length < 3) return "Escribe el nombre que aparece en la tarjeta.";
+  if (!/^\d{16}$/.test(numero)) return "El número de tarjeta debe tener 16 dígitos.";
+
+  const m = /^(\d{2})\/(\d{2})$/.exec(vence);
+  if (!m || Number(m[1]) < 1 || Number(m[1]) > 12) return "El vencimiento debe tener formato MM/AA.";
+  const finMes = new Date(2000 + Number(m[2]), Number(m[1]), 0, 23, 59, 59);
+  if (finMes < new Date()) return "La tarjeta está vencida.";
+
+  if (!/^\d{3,4}$/.test(cvv)) return "El CVV debe tener 3 o 4 dígitos.";
+  return "";
+}
+
+formPago.addEventListener("submit", function (evento) {
+  evento.preventDefault();
+  mensajePago.hidden = true;
+
+  if (carrito.length === 0) {
+    mostrarErrorPago("Tu carrito está vacío.");
+    return;
+  }
+
+  const total = calcularTotal();
+  const metodo = metodoElegido();
+  let detalle = "";
+
+  if (metodo === "efectivo") {
+    const monto = Number(montoEfectivo.value);
+    if (!montoEfectivo.value || monto < total) {
+      mostrarErrorPago("El monto en efectivo debe cubrir el total (" + dinero(total) + ").");
+      return;
+    }
+    detalle = "Pago en efectivo. Cambio: " + dinero(monto - total);
+  } else {
+    const error = validarTarjeta();
+    if (error) {
+      mostrarErrorPago(error);
+      return;
+    }
+    const ultimos = document.getElementById("tarjeta-numero").value.replace(/\s/g, "").slice(-4);
+    detalle = "Pago con tarjeta terminación " + ultimos;
+  }
+
+  // Pago aceptado: se muestra el resumen y se vacía el carrito
+  Swal.fire({
+    title: "¡Gracias por tu compra!",
+    html: "Total: <strong>" + dinero(total) + "</strong><br>" + detalle,
+    icon: "success",
+    confirmButtonColor: "#704104"
+  });
+
+  carrito = [];
+  guardarJSON(CLAVE_CARRITO, carrito);
+  formPago.reset();
+  actualizarMetodo();
+  mostrarCarrito();
+});
+
+mostrarCarrito();
+actualizarMetodo();
+
+// ---------------------------------------------------------------
+// CAMBIO (NUEVO): SESIÓN Y ACCIONES DE ADMINISTRADOR
+// ---------------------------------------------------------------
+const URL_SESION = "../api/sesion.php";
+const URL_LOGIN = "../api/login.php";
+const URL_LOGOUT = "../api/logout.php";
+const btnSesion = document.getElementById("btn-sesion");
+
+// Función auxiliar: llama a la API y devuelve { ok, estado, datos } sin lanzar errores
+async function llamarAPI(url, metodo, cuerpo) {
+  try {
+    const respuesta = await fetch(url, {
+      method: metodo,
+      headers: { "Content-Type": "application/json" },
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined
+    });
+    const datos = await respuesta.json();
+    return { ok: respuesta.ok, estado: respuesta.status, datos: datos };
+  } catch (error) {
+    return { ok: false, estado: 0, datos: { error: "No hay conexión con la API." } };
+  }
+}
+
+function avisar(texto) {
+  Swal.fire({
+    toast: true, position: "top-end", icon: "success",
+    title: texto, showConfirmButton: false, timer: 1800
+  });
+}
+
+// Cambia el botón de sesión, muestra u oculta el formulario de agregar y redibuja las tarjetas
+function actualizarSesionUI() {
+  btnSesion.textContent = sesion.rol ? "Cerrar sesión (" + sesion.nombre + ")" : "Iniciar sesión";
+  formBebida.hidden = !esAdmin();
+  mostrarTarjetas();
+}
+
+async function iniciarSesion() {
+  const resultado = await Swal.fire({
+    title: "Iniciar sesión",
+    html:
+      '<input id="login-correo" type="email" class="swal2-input" placeholder="Correo">' +
+      '<input id="login-password" type="password" class="swal2-input" placeholder="Contraseña">',
+    footer: '<a href="Formulario.html">¿No tienes cuenta? Regístrate</a>',
+    focusConfirm: false,
+    showCancelButton: true,
+    confirmButtonText: "Entrar",
+    cancelButtonText: "Cancelar",
+    confirmButtonColor: "#704104",
+    preConfirm: async function () {
+      const correo = document.getElementById("login-correo").value.trim();
+      const password = document.getElementById("login-password").value;
+      if (!correo || !password) {
+        Swal.showValidationMessage("Escribe tu correo y contraseña.");
+        return false;
+      }
+      const r = await llamarAPI(URL_LOGIN, "POST", { correo: correo, password: password });
+      if (!r.ok) {
+        Swal.showValidationMessage(r.datos.error || "No se pudo iniciar sesión.");
+        return false;
+      }
+      return r.datos;           // { nombre, rol }
+    }
+  });
+
+  if (!resultado.isConfirmed) return;
+  sesion = resultado.value;
+  actualizarSesionUI();
+  avisar("Bienvenido, " + sesion.nombre);
+}
+
+btnSesion.addEventListener("click", async function () {
+  if (sesion.rol) {
+    await llamarAPI(URL_LOGOUT, "POST");
+    sesion = { rol: null };
+    actualizarSesionUI();
+    avisar("Sesión cerrada");
+  } else {
+    iniciarSesion();
+  }
+});
+
+// Botones "Ajustar precio" y "Eliminar" (delegación de eventos)
+contenedorTarjetas.addEventListener("click", async function (evento) {
+  const boton = evento.target.closest(".btn-admin");
+  if (!boton) return;
+
+  const id = Number(boton.dataset.id);
+  const bebida = bebidas.find(function (b) { return b.id === id; });
+  if (!bebida) return;
+
+  if (boton.dataset.accion === "precio") {
+    const r = await Swal.fire({
+      title: "Ajustar precio",
+      text: bebida.nombre,
+      input: "number",
+      inputValue: bebida.precio,
+      inputAttributes: { min: 1, step: "any" },
+      showCancelButton: true,
+      confirmButtonText: "Guardar",
+      cancelButtonText: "Cancelar",
+      confirmButtonColor: "#704104",
+      inputValidator: function (valor) {
+        if (!valor || Number(valor) <= 0) return "Escribe un precio mayor que 0.";
+      }
+    });
+    if (!r.isConfirmed) return;
+
+    const respuesta = await llamarAPI(URL_BEBIDAS + "?id=" + id, "PATCH", { precio: Number(r.value) });
+    if (!respuesta.ok) {
+      Swal.fire("No se pudo cambiar", respuesta.datos.error || "Error " + respuesta.estado, "error");
+      return;
+    }
+
+    // Actualiza la lista local y el precio de esa bebida si estaba en el carrito
+    bebidas = bebidas.map(function (b) { return b.id === id ? respuesta.datos : b; });
+    carrito.forEach(function (i) { if (i.id === id) i.precio = respuesta.datos.precio; });
+    guardarJSON(CLAVE_CARRITO, carrito);
+    mostrarTarjetas();
+    mostrarCarrito();
+    avisar("Precio de " + bebida.nombre + " actualizado");
+  }
+
+  if (boton.dataset.accion === "eliminar") {
+    const r = await Swal.fire({
+      title: "¿Eliminar esta bebida?",
+      text: bebida.nombre,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Sí, eliminar",
+      cancelButtonText: "Cancelar",
+      confirmButtonColor: "#b3412f"
+    });
+    if (!r.isConfirmed) return;
+
+    const respuesta = await llamarAPI(URL_BEBIDAS + "?id=" + id, "DELETE");
+    if (!respuesta.ok) {
+      Swal.fire("No se pudo eliminar", respuesta.datos.error || "Error " + respuesta.estado, "error");
+      return;
+    }
+
+    // La quitamos de la lista, de favoritos y del carrito
+    bebidas = bebidas.filter(function (b) { return b.id !== id; });
+    favoritos = favoritos.filter(function (f) { return f !== id; });
+    carrito = carrito.filter(function (i) { return i.id !== id; });
+    guardarJSON(CLAVE_FAVORITOS, favoritos);
+    guardarJSON(CLAVE_CARRITO, carrito);
+    mostrarTarjetas();
+    mostrarFavoritos();
+    mostrarCarrito();
+    avisar(bebida.nombre + " eliminada");
+  }
+});
+
+// Al cargar la página, revisa si ya había una sesión abierta
+async function cargarSesion() {
+  const r = await llamarAPI(URL_SESION, "GET");
+  if (r.ok && r.datos.rol) sesion = r.datos;
+  actualizarSesionUI();
+}
+
+cargarSesion();
 
 cargarMenu();

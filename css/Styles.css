@@ -549,3 +549,183 @@ footer {
 .mensaje-form[hidden] {
   display: none;
 }
+
+/* ----------------------------------------------------------
+   CAMBIO carrito de compras
+   ---------------------------------------------------------- */
+.carrito-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.carrito-contador {
+  position: absolute;
+  top: -0.4rem;
+  right: -0.4rem;
+  min-width: 1.2rem;
+  padding: 0 0.3rem;
+  font-size: 0.75rem;
+  line-height: 1.2rem;
+  text-align: center;
+  color: var(--tostado);
+  background: #e8b878;
+  border-radius: 999px;
+}
+
+.tarjeta-acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-agregar {
+  padding: 0.45rem 0.9rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--tostado);
+  background: #e8b878;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.btn-agregar:hover {
+  background: var(--raiz);
+  color: #fff;
+}
+
+.carrito-lista {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carrito-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--linea);
+}
+
+.carrito-item .nombre {
+  font-family: var(--serif);
+  font-weight: 700;
+}
+
+.carrito-cantidad {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.carrito-cantidad button {
+  width: 2rem;
+  height: 2rem;
+  font: inherit;
+  color: var(--texto);
+  background: transparent;
+  border: 1px solid var(--linea);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.carrito-cantidad button:hover {
+  border-color: var(--raiz);
+}
+
+.carrito-subtotal {
+  min-width: 6rem;
+  text-align: right;
+  font-weight: 500;
+}
+
+.carrito-total {
+  margin-top: 1rem;
+  font-size: 1.3rem;
+}
+
+.form-pago fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form-pago legend {
+  padding: 0;
+  font-weight: 500;
+  color: var(--texto);
+}
+
+.form-pago .opcion-pago {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.5rem 1.25rem 0 0;
+  color: var(--texto);
+}
+
+.form-pago .opcion-pago input {
+  display: inline-block;
+  width: auto;
+}
+
+.form-pago [hidden],
+.form-pago[hidden] {
+  display: none;
+}
+
+.cambio {
+  margin: 0.5rem 0 0;
+  color: var(--hoja);
+}
+
+.carrito-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.carrito-botones .btn-reintentar {
+  margin-top: 0;
+}
+
+.btn-secundario {
+  background: transparent;
+  border: 1px solid var(--linea);
+  color: var(--texto);
+}
+/* Botones de administrador en cada tarjeta */
+.tarjeta-admin {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--linea);
+}
+
+.btn-admin {
+  padding: 0.35rem 0.8rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--texto);
+  background: transparent;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.btn-admin:hover {
+  border-color: var(--raiz);
+}
+
+.btn-admin.peligro {
+  color: #b3412f;
+  border-color: #b3412f;
+}

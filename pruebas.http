@@ -1,0 +1,40 @@
+@host = http://localhost:8000
+
+### Ver el menú (público)
+GET {{host}}/api/bebidas.php
+
+### Iniciar sesión como administrador
+POST {{host}}/api/login.php
+Content-Type: application/json
+
+{"correo": "admin@cafearaiz.com", "password": "Admin#Raiz2026"}
+
+### Agregar bebida (solo administrador)
+POST {{host}}/api/bebidas.php
+Content-Type: application/json
+
+{"nombre": "Moka", "descripcion": "Espresso con chocolate y leche.", "precio": 68}
+
+### Ajustar precio (solo administrador)
+PATCH {{host}}/api/bebidas.php?id=1
+Content-Type: application/json
+
+{"precio": 60}
+
+### Eliminar bebida (solo administrador). Cambia el id por el de Moka
+DELETE {{host}}/api/bebidas.php?id=8
+
+### Cerrar sesión
+POST {{host}}/api/logout.php
+
+### Iniciar sesión como cliente
+POST {{host}}/api/login.php
+Content-Type: application/json
+
+{"correo": "cliente@cafearaiz.com", "password": "Cliente#Raiz2026"}
+
+### Cliente intenta agregar bebida: debe responder 403
+POST {{host}}/api/bebidas.php
+Content-Type: application/json
+
+{"nombre": "Prueba", "descripcion": "No debería poder.", "precio": 10}
